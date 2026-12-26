@@ -1,16 +1,46 @@
-## Latar Belakang
+# MapReduce (Go)
 
-Pengolahan data dalam jumlah besar membutuhkan waktu lama jika dikerjakan oleh satu proses saja. Salah satu solusinya adalah membagi pekerjaan ke beberapa proses yang berjalan bersamaan pada sistem terdistribusi.
+Butuh Go 1.27 di Linux, macOS, atau WSL.
 
-Proyek ini mengimplementasikan **MapReduce** dengan bahasa **Go**. Satu *coordinator* membagikan tugas *map* dan *reduce* ke beberapa *worker* melalui RPC. Coordinator juga memberikan ulang tugas ke worker lain jika tugas belum selesai dalam 10 detik, sehingga hasil tetap benar walaupun ada worker yang gagal. Aplikasi yang dijalankan adalah penghitung kata (`wc`) dan indeks kata (`indexer`) pada 8 berkas teks buku dari Project Gutenberg.
-
-Rancangan mengacu pada [Lab 1: MapReduce MIT 6.5840](https://pdos.csail.mit.edu/6.824/labs/lab-mr.html) dan makalah MapReduce. Proyek ini dibuat untuk tugas simulasi sistem terdistribusi di Universitas Mikroskil.
-
-Cara Run & Build
-```go
-// build the plugins first
-
-go run . coordinator /var/tmp/mr-sock pg-*.txt
-go run . worker ./wc.so /var/tmp/mr-sock
-go run . sequential ./wc.so pg-*.txt
+## Build
+```bash
+make build plugins
 ```
+
+## Jalankan
+Terminal 1:
+```bash
+mkdir -p run && cd run
+../bin/mr coordinator /tmp/mr-sock ../pre/pg-*.txt
+```
+Terminal 2 dan seterusnya:
+```bash
+cd run
+../bin/mr worker ../internal/mrapps/wc.so /tmp/mr-sock
+```
+Hasil:
+```bash
+cat mr-out-* | sort | head
+```
+
+## Versi sequential (di folder run, menimpa mr-out-0)
+```bash
+../bin/mr sequential ../internal/mrapps/wc.so ../pre/pg-*.txt
+```
+
+## Tes dan bersih-bersih
+```bash
+make test
+make clean
+```
+
+## Dashboard (Docker, PowerShell)
+```powershell
+docker run --rm -it --name mr -p 8080:8080 -v "${PWD}:/app" -w /app golang:1.27 bash
+```
+Di dalam container:
+```bash
+make build plugins && mkdir -p run && cd run
+../bin/mr coordinator --ui :8080 /tmp/mr-sock ../pre/pg-*.txt
+```
+Buka http://localhost:8080, lalu jalankan worker di terminal lain. Tekan Ctrl+C untuk berhenti.

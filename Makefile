@@ -1,11 +1,14 @@
-.PHONY: build plugins test
+.PHONY: build plugins test clean
 
 build:
 	go build -o bin/mr .
 
 plugins:
-	go build -buildmode=plugin -o bin/wc.so ./mrapps/wc
-	# add the other plugins here...
+	for f in internal/mrapps/*.go; do go build -buildmode=plugin -o $${f%.go}.so $$f || exit 1; done
 
 test: build plugins
+	mkdir -p internal/main && cp pre/pg-*.txt internal/main/
 	go test -v ./internal/mr/...
+
+clean:
+	rm -rf bin run internal/main internal/mrapps/*.so internal/mr/mr-tmp-*
