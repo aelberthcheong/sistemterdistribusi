@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard MapReduce</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f4;--ink:#17222e;--wait:#d3dae2;--run:#f2b705;--done:#177e6b;--late:#c8432b}
+@media(prefers-color-scheme:dark){:root{--bg:#141c26;--ink:#e6ecf2;--wait:#2c3948}}
+body{margin:0 auto;max-width:900px;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+h1{font-size:2rem;margin:0}
+h2{font-size:1.2rem;margin:32px 0 8px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+.t{padding:12px;background:var(--wait);overflow-wrap:anywhere}
+.t small{display:block}
+.dikerjakan{background:var(--run);color:#17222e}
+.selesai{background:var(--done);color:#fff}
+.terlambat{background:var(--late);color:#fff}
+progress{width:100%;height:14px;accent-color:var(--done)}
+</style></head><body>
+<h1>Dashboard MapReduce</h1>
+<p id="info" aria-live="polite">Menghubungkan ke coordinator…</p>
+<progress id="bar" max="1" value="0"></progress>
+<h2>Tahap Map <span id="nmap"></span></h2><div class="grid" id="map"></div>
+<h2>Tahap Reduce <span id="nreduce"></span></h2><div class="grid" id="reduce"></div>
+<script>
+const $=id=>document.getElementById(id);
+function draw(key,list){
+  $(key).replaceChildren(...list.map((t,i)=>{
+    const d=document.createElement('div'),s=document.createElement('small');
+    d.className='t '+t.state;d.textContent=t.name||'Bagian '+i;
+    s.textContent=t.state;d.append(s);return d;
+  }));
+  const n=list.filter(t=>t.state==='selesai').length;
+  $('n'+key).textContent=n+' / '+list.length;return n;
+}
+async function tick(){
+  try{
+    const s=await (await fetch('/status',{cache:'no-store'})).json();
+    const done=draw('map',s.map)+draw('reduce',s.reduce),all=s.map.length+s.reduce.length;
+    $('bar').value=done/all;
+    $('info').textContent=done===all?'Semua tugas selesai.':done+' dari '+all+' tugas selesai.';
+  }catch(e){$('info').textContent='Coordinator tidak aktif. Jalankan lagi dengan --ui.';}
+  setTimeout(tick,500);
+}
+tick();
+</script></body></html>
